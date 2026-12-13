@@ -82,4 +82,4 @@ Rate limited calls are retried automatically with exponential backoff. Nothing e
 
 We support the official releases of `@datalinkapis/sdk` published on npm. Modified or forked versions are not supported and may not work, including after changes to the API.
 
-The SDK is released under the [MIT license](LICENSE), without warranty. The license covers the SDK code only; use of DataLink APIs is governed by our [Terms of Service](https://www.datalinkapis.com/terms).
+The SDK is released under the [MIT license](LICENSE), without warranty. The license covers the SDK code only; use of DataLink APIs is governed by our [Terms of Service](https://www.datalinkapis.com/legal/terms).
