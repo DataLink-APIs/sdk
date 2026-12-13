@@ -55,7 +55,13 @@ console.log(client.credits) // { remaining: 190, limit: 200, planTier: 'free', o
 
 ## Caching
 
-Repeat lookups are served from your private cache at no cost (`meta.cached` is `true`). Pass `no_cache: true` to force a fresh, charged lookup. Phone lookups are always live.
+Repeat lookups are served from your private cache at no cost (`meta.cached` is `true`). Results are kept for 24 hours (email), 6 hours (domain), 1 hour (IP) and 30 minutes (lead audit). Pass `no_cache: true` to force a fresh, charged lookup.
+
+`client.phone.lookup` is always live. A phone number sent to `client.lead.audit` is cached with that audit result.
+
+## Unknown values
+
+When something cannot be determined, expect `-1` for `age_days`, empty strings for text fields and `0` for coordinates.
 
 ## Errors
 
@@ -76,7 +82,7 @@ try {
 }
 ```
 
-Rate limited calls are retried automatically with exponential backoff. Nothing else is retried, so a call is never charged twice by the SDK. A call that times out (30 seconds by default, `timeoutMs` to change it) may still have been charged.
+Rate limited calls are retried automatically with exponential backoff (a wait of more than 30 seconds is not slept through; you get `RateLimitError` straight away). Nothing else is retried, so a call is never charged twice by the SDK. A call that times out (30 seconds by default, `timeoutMs` to change it) may still have been charged.
 
 ## Support and license
 

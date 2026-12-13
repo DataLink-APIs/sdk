@@ -10,6 +10,10 @@ const DEFAULT_BASE_URL = 'https://api.datalinkapis.com/v1'
 const DEFAULT_TIMEOUT_MS = 30_000
 const MAX_RETRIES = 3
 const BASE_DELAY_MS = 1_000
+// A longer Retry-After is handed to the caller instead of being slept through
+const MAX_RETRY_AFTER_S = 30
+// Largest delay setTimeout accepts; anything bigger fires immediately
+const MAX_TIMER_MS = 2_147_483_647
 
 export interface DataLinkClientOptions {
   /** Your API key (`dl_...`). Keep it on the server; never ship it to a browser. */
@@ -41,10 +45,19 @@ export class DataLinkClient {
   readonly #fetch: typeof fetch
 
   constructor(options: DataLinkClientOptions) {
-    if (!options?.apiKey) throw new TypeError('DataLinkClient: apiKey is required')
-    this.#apiKey = options.apiKey
+    const apiKey = options?.apiKey?.trim()
+    if (!apiKey) throw new TypeError('DataLinkClient: apiKey is required')
+    // Never echo the key: a malformed one would otherwise surface in fetch's header error
+    if (!/^[\x21-\x7e]+$/.test(apiKey)) {
+      throw new TypeError('DataLinkClient: apiKey contains spaces, line breaks or other invalid characters')
+    }
+    const { timeoutMs = DEFAULT_TIMEOUT_MS } = options
+    if (!(timeoutMs > 0 && timeoutMs <= MAX_TIMER_MS)) {
+      throw new TypeError(`DataLinkClient: timeoutMs must be between 1 and ${MAX_TIMER_MS}`)
+    }
+    this.#apiKey = apiKey
     this.#baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '')
-    this.#timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+    this.#timeoutMs = timeoutMs
     this.#fetch = options.fetch ?? ((input, init) => fetch(input, init))
 
     const request: Request = (path, body) => this.#request(path, body)
@@ -75,8 +88,11 @@ export class DataLinkClient {
       }
 
       if (status === 429) {
-        const retryAfter = toNumber(headers.get('retry-after')) ?? undefined
-        if (attempt >= MAX_RETRIES) throw new RateLimitError(message, code, retryAfter)
+        const seconds = toNumber(headers.get('retry-after'))
+        const retryAfter = seconds !== null && seconds >= 0 ? seconds : undefined
+        if (attempt >= MAX_RETRIES || (retryAfter ?? 0) > MAX_RETRY_AFTER_S) {
+          throw new RateLimitError(message, code, retryAfter)
+        }
         const jitter = 0.8 + Math.random() * 0.4
         const backoff = BASE_DELAY_MS * 2 ** attempt * jitter
         await sleep(Math.max(backoff, (retryAfter ?? 0) * 1000))
@@ -114,7 +130,10 @@ export class DataLinkClient {
       if (controller.signal.aborted) {
         throw new DataLinkError(`No response within ${this.#timeoutMs} ms. The call may still have been charged.`, 0, 'TIMEOUT')
       }
-      throw new DataLinkError(error instanceof Error ? error.message : String(error), 0, 'NETWORK_ERROR')
+      const failure = new DataLinkError(error instanceof Error ? error.message : String(error), 0, 'NETWORK_ERROR')
+      // Keeps the DNS, TLS or connection detail that "fetch failed" hides
+      ;(failure as { cause?: unknown }).cause = error
+      throw failure
     } finally {
       clearTimeout(timer)
     }

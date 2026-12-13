@@ -56,6 +56,7 @@ export interface PhoneInput {
   phone: string
 }
 
+/** Text fields the lookup could not determine are empty strings. */
 export interface PhoneData {
   phone: string
   valid: boolean
@@ -74,6 +75,7 @@ export interface DomainInput extends CacheControl {
   domain: string
 }
 
+/** Unknown values come back as `age_days: -1` and empty strings, so check before comparing. */
 export interface DomainData {
   domain: string
   valid: boolean
@@ -95,6 +97,7 @@ export interface IpInput extends CacheControl {
   ip: string
 }
 
+/** Unknown text fields are empty strings and unknown coordinates are 0. */
 export interface IpData {
   ip: string
   valid: boolean

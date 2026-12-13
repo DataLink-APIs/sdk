@@ -101,3 +101,26 @@ test('the CommonJS build works too', () => {
   const cjs = createRequire(import.meta.url)('../dist/index.js')
   assert.equal(typeof new cjs.DataLinkClient({ apiKey: 'k' }).lead.audit, 'function')
 })
+
+test('a malformed key is rejected without being echoed', () => {
+  assert.throws(() => new DataLinkClient({ apiKey: 'dl_live_SECRET\nX' }), (e) => e instanceof TypeError && !e.message.includes('SECRET'))
+  assert.doesNotThrow(() => new DataLinkClient({ apiKey: 'dl_live_ok\n' }))
+})
+
+test('timeoutMs values a timer cannot honour are rejected', () => {
+  for (const timeoutMs of [0, -1, NaN, Infinity, 2 ** 31]) {
+    assert.throws(() => new DataLinkClient({ apiKey: 'k', timeoutMs }), TypeError)
+  }
+})
+
+test('a long Retry-After is not slept through', async () => {
+  const { dl, calls } = client([() => json(429, {}, { 'Retry-After': '86400' })])
+  await assert.rejects(dl.email.verify({ email: 'a@b.co' }), (e) => e instanceof RateLimitError && e.retryAfter === 86400)
+  assert.equal(calls.length, 1)
+})
+
+test('network errors keep their cause', async () => {
+  const cause = new Error('ENOTFOUND')
+  const dl = new DataLinkClient({ apiKey: 'k', fetch: async () => { throw cause } })
+  await assert.rejects(dl.email.verify({ email: 'a@b.co' }), (e) => e.cause === cause)
+})
