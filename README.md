@@ -57,6 +57,8 @@ console.log(client.credits) // { remaining: 190, limit: 200, planTier: 'free', o
 
 Repeat lookups are served from your private cache at no cost (`meta.cached` is `true`). Results are kept for 24 hours (email), 6 hours (domain), 1 hour (IP) and 30 minutes (lead audit). Pass `no_cache: true` to force a fresh, charged lookup.
 
+Email results include `catch_all`. When it is `true` the domain accepts mail for any address, so `deliverable` is `false` even though the address may be real. Treat it as unverified rather than invalid.
+
 `client.phone.lookup` is always live. A phone number sent to `client.lead.audit` is cached with that audit result.
 
 ## Unknown values
