@@ -45,7 +45,10 @@ export interface EmailData {
   syntax_valid: boolean
   mx_found: boolean
   smtp_valid: boolean
+  /** The domain accepts any address, so this mailbox cannot be confirmed. Treat as unverified, not invalid. */
+  catch_all: boolean
   disposable: boolean
+  spam_trap: boolean
   role_account: boolean
   free_provider: boolean
   domain: string
@@ -142,6 +145,7 @@ export interface LeadAuditData {
     role_account?: boolean
     mx_found?: boolean
     smtp_valid?: boolean
+    catch_all?: boolean
   }
   phone_signals?: {
     number?: string
